@@ -84,8 +84,8 @@ export default function Stats() {
   const [excludeIPs, setExcludeIPs] = useState(() => getStoredFilters()?.excludeIPs ?? true);
   const [hitMissGridData, setHitMissGridData] = useState<HitMissData[]>([]);
   const [filterText, setFilterText] = useState("");
-  const [sortField, setSortField] = useState<keyof HitMissData | null>(null);
-  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
+  const [sortField, setSortField] = useState<keyof HitMissData | null>("totalHits");
+  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 15;
 
@@ -211,10 +211,14 @@ export default function Stats() {
 
   const sortedData = [...filteredData].sort((a, b) => {
     if (!sortField) return 0;
-    const aVal = String(a[sortField] ?? "");
-    const bVal = String(b[sortField] ?? "");
+    const aVal = a[sortField];
+    const bVal = b[sortField];
     const modifier = sortDirection === "asc" ? 1 : -1;
-    return aVal > bVal ? modifier : aVal < bVal ? -modifier : 0;
+    const comparison =
+      typeof aVal === "number" && typeof bVal === "number"
+        ? aVal - bVal
+        : String(aVal ?? "").localeCompare(String(bVal ?? ""));
+    return comparison * modifier;
   });
 
   // Pagination logic

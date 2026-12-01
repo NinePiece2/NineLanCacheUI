@@ -24,11 +24,17 @@ namespace NineLanCacheUI_API.Controllers
             var inter = await _context.Settings.Where(s => s.Key == "NetworkGraphInterface").Select(s => s.Value).FirstOrDefaultAsync();
 
             if (String.IsNullOrEmpty(inter)){
-                inter = _context.Stats
-                    .OrderByDescending(i => i.Timestamp)
-                    .Select(s => s.InterfaceName)
+                inter = await _context.Stats
+                    .GroupBy(s => s.InterfaceName)
+                    .Select(g => new
+                    {
+                        InterfaceName = g.Key,
+                        LastSeen = g.Max(s => s.Timestamp)
+                    })
                     .Distinct()
-                    .First();
+                    .OrderByDescending(s => s.LastSeen)
+                    .Select(s => s.InterfaceName)
+                    .FirstAsync();
 
                 _context.Settings.Add(new DbSetting
                 {
@@ -58,9 +64,15 @@ namespace NineLanCacheUI_API.Controllers
         public async Task<IActionResult> GetNetworkInterfaces()
         {
             var interfaces = await _context.Stats
-                .OrderByDescending(i => i.Timestamp)
-                .Select(s => s.InterfaceName)
+                .GroupBy(s => s.InterfaceName)
+                .Select(g => new
+                {
+                    InterfaceName = g.Key,
+                    LastSeen = g.Max(s => s.Timestamp)
+                })
                 .Distinct()
+                .OrderByDescending(s => s.LastSeen)
+                .Select(s => s.InterfaceName)
                 .ToListAsync();
             if (interfaces == null || !interfaces.Any())
             {
@@ -76,11 +88,17 @@ namespace NineLanCacheUI_API.Controllers
 
             if (String.IsNullOrEmpty(inter))
             {
-                inter = _context.Stats
-                    .OrderByDescending(i => i.Timestamp)
-                    .Select(s => s.InterfaceName)
+                inter = await _context.Stats
+                    .GroupBy(s => s.InterfaceName)
+                    .Select(g => new
+                    {
+                        InterfaceName = g.Key,
+                        LastSeen = g.Max(s => s.Timestamp)
+                    })
                     .Distinct()
-                    .First();
+                    .OrderByDescending(s => s.LastSeen)
+                    .Select(s => s.InterfaceName)
+                    .FirstAsync();
 
                 _context.Settings.Add(new DbSetting
                 {
