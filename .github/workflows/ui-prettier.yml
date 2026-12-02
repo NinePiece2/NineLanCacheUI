@@ -53,10 +53,16 @@ jobs:
           git diff --cached --exit-code || git commit -m "chore: apply Prettier formatting"
 
       - name: Push changes
+        env:
+          # A branch name is chosen by whoever opens the pull request, and it is
+          # legal for one to contain $(...) - so it must never be pasted into the
+          # script text. Reading it from env keeps it a value, not code.
+          SOURCE_REF: ${{ github.head_ref || github.ref_name }}
+          TARGET_REF: ${{ github.ref_name }}
         run: |
-          git pull --rebase origin ${{ github.head_ref || github.ref_name }}
+          git pull --rebase origin "$SOURCE_REF"
           if [ "${{ github.event_name }}" == "pull_request" ]; then
-            git push origin HEAD:refs/heads/${{ github.head_ref }}
+            git push origin "HEAD:refs/heads/$SOURCE_REF"
           else
-            git push origin HEAD:refs/heads/${{ github.ref_name }}
+            git push origin "HEAD:refs/heads/$TARGET_REF"
           fi
