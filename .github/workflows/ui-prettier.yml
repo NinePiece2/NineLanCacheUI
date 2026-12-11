@@ -25,6 +25,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
           ref: ${{ github.head_ref || github.ref_name }}
 
       - uses: actions/setup-node@v7.1.0
@@ -34,8 +35,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run Prettier
+      - name: Format writable branches
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         run: npx prettier --write .
+
+      - name: Check formatting for fork pull requests
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
+        run: npx prettier --check .
 
       - name: Block changes to .github/
         run: |
@@ -46,6 +52,7 @@ jobs:
           fi
 
       - name: Commit formatted files
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
@@ -53,6 +60,7 @@ jobs:
           git diff --cached --exit-code || git commit -m "chore: apply Prettier formatting"
 
       - name: Push changes
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         env:
           # A branch name is chosen by whoever opens the pull request, and it is
           # legal for one to contain $(...) - so it must never be pasted into the
