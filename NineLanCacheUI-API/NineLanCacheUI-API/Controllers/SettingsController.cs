@@ -139,6 +139,23 @@ namespace NineLanCacheUI_API.Controllers
             });
         }
 
+        [HttpDelete]
+        public async Task<IActionResult> ClearClientNames()
+        {
+            var manuallyNamedClients = await _context.ClientNames
+                .Where(client => client.IsManuallySet)
+                .ToListAsync();
+
+            foreach (var client in manuallyNamedClients)
+            {
+                client.Name = null;
+                client.IsManuallySet = false;
+            }
+
+            await _context.SaveChangesAsync();
+            return Ok(new { clearedCount = manuallyNamedClients.Count });
+        }
+
         [HttpGet]
         public async Task<IActionResult> GetClientNameLookupSetting()
         {

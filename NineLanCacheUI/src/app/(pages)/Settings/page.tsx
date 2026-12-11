@@ -15,8 +15,10 @@ import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -68,6 +70,9 @@ export default function SettingsPage() {
   const [clientNameLookupEnabled, setClientNameLookupEnabled] = useState(false);
   const [clientNamesLoading, setClientNamesLoading] = useState(true);
   const [clientNameSearch, setClientNameSearch] = useState("");
+  const [clearNamesDialogOpen, setClearNamesDialogOpen] = useState(false);
+  const [clearingClientNames, setClearingClientNames] = useState(false);
+  const [clearNamesError, setClearNamesError] = useState<string | null>(null);
 
   useEffect(() => {
     async function fetchIps() {
@@ -248,6 +253,26 @@ export default function SettingsPage() {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save client name.");
       return false;
+    }
+  };
+
+  const clearClientNames = async () => {
+    setClearingClientNames(true);
+    setClearNamesError(null);
+    try {
+      const res = await fetch("/api/proxy/Settings/ClearClientNames", {
+        method: "DELETE",
+      });
+      if (!res.ok) throw new Error("Failed to clear custom client names.");
+
+      await fetchClientNames();
+      setClearNamesDialogOpen(false);
+    } catch (err) {
+      setClearNamesError(
+        err instanceof Error ? err.message : "Failed to clear custom client names.",
+      );
+    } finally {
+      setClearingClientNames(false);
     }
   };
 
@@ -454,13 +479,23 @@ export default function SettingsPage() {
                       </DialogDescription>
                     </DialogHeader>
 
-                    <div className="shrink-0">
+                    <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
                       <Input
                         value={clientNameSearch}
                         onChange={(event) => setClientNameSearch(event.target.value)}
                         placeholder="Search by IP address, name, or source"
                         aria-label="Search client names"
                       />
+                      <Button
+                        variant="destructive"
+                        disabled={clientNamesLoading || clearingClientNames}
+                        onClick={() => {
+                          setClearNamesError(null);
+                          setClearNamesDialogOpen(true);
+                        }}
+                      >
+                        Clear all custom names
+                      </Button>
                     </div>
 
                     {clientNamesLoading ? (
@@ -518,6 +553,43 @@ export default function SettingsPage() {
                         </p>
                       </div>
                     )}
+
+                    <Dialog
+                      open={clearNamesDialogOpen}
+                      onOpenChange={(open) => {
+                        if (!clearingClientNames) {
+                          setClearNamesDialogOpen(open);
+                          if (!open) setClearNamesError(null);
+                        }
+                      }}
+                    >
+                      <DialogContent>
+                        <DialogHeader>
+                          <DialogTitle>Clear all custom client names?</DialogTitle>
+                          <DialogDescription>
+                            This removes every manually assigned client name. Automatically
+                            discovered hostnames will remain.
+                          </DialogDescription>
+                        </DialogHeader>
+                        {clearNamesError && (
+                          <p className="text-sm text-destructive">{clearNamesError}</p>
+                        )}
+                        <DialogFooter>
+                          <DialogClose asChild>
+                            <Button variant="outline" disabled={clearingClientNames}>
+                              Cancel
+                            </Button>
+                          </DialogClose>
+                          <Button
+                            variant="destructive"
+                            disabled={clearingClientNames}
+                            onClick={() => void clearClientNames()}
+                          >
+                            {clearingClientNames ? "Clearing..." : "Clear custom names"}
+                          </Button>
+                        </DialogFooter>
+                      </DialogContent>
+                    </Dialog>
                   </DialogContent>
                 </Dialog>
               </CardContent>
