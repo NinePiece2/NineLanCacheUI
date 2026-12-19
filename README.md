@@ -99,7 +99,7 @@ Shows the settings page where the active interface can be selected for the graph
 </details>
 
 ## Install/Run Instructions
-1. Create a folder somewhere on the system for the persistant data to be stored. For exmple ```mkdir backendData``` then give it permissions with something like ```chown 777 backendData```.
+1. Create a folder somewhere on the system for the persistant data to be stored. For exmple ```mkdir backendData``` then give it permissions with something like ```chmod 777 backendData```.
 2. Update the docker-compose.yml volumes to match your LanCache Logs folder and the new persistant data folder
 3. Change the Timezone and Lang information to help with debugging inside the container.
 4. Change the dns to your LanCache.
